@@ -1,0 +1,41 @@
+*filter
+
+# Default policies
+:INPUT ACCEPT [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+
+# Allow established and related connections
+-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+# --------------------------------------------------
+# TEST 1: Allow Students to Access the WAF
+# Student subnet -> WAF (10.10.40.80), TCP port 8080
+# --------------------------------------------------
+-A FORWARD -s 10.10.10.0/24 -d 10.10.40.80 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT
+
+# --------------------------------------------------
+# TEST 3: Allow Faculty to Access the Grading Database
+# Faculty subnet -> Database (10.10.40.100), TCP port 5432
+# --------------------------------------------------
+-A FORWARD -s 10.10.20.0/24 -d 10.10.40.100 -p tcp --dport 5432 -m conntrack --ctstate NEW -j ACCEPT
+
+# --------------------------------------------------
+# TEST 5: Allow IT Admin to Attempt SSH Access
+# Admin subnet -> Database (10.10.40.100), TCP port 22
+# --------------------------------------------------
+-A FORWARD -s 10.10.30.0/24 -d 10.10.40.100 -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+
+# --------------------------------------------------
+# TEST 4: Block Students from Accessing the Grading Database
+# Student subnet -> Database (10.10.40.100), TCP port 5432
+# --------------------------------------------------
+-A FORWARD -s 10.10.10.0/24 -d 10.10.40.100 -p tcp --dport 5432 -j DROP
+
+# --------------------------------------------------
+# TEST 6: Block Students from Attempting SSH Access
+# Student subnet -> Database (10.10.40.100), TCP port 22
+# --------------------------------------------------
+-A FORWARD -s 10.10.10.0/24 -d 10.10.40.100 -p tcp --dport 22 -j DROP
+
+COMMIT
